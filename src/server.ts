@@ -1,6 +1,6 @@
 import { Component as GeaComponent } from "@geajs/core";
 import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
-import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from "astro";
+import type { NamedSSRLoadedRendererValue } from "astro";
 import { parseHTML } from "linkedom";
 
 type GeaConstructor = typeof GeaComponent & {
@@ -17,15 +17,16 @@ function installDom(): () => void {
   for (const key of ["window", "document", "HTMLElement", "Element", "Node", "DocumentFragment", "Event", "CustomEvent"]) {
     previous[key] = target[key];
   }
+  const constructors = window as unknown as Record<string, unknown>;
   Object.assign(target, {
     window,
     document,
-    HTMLElement: window.HTMLElement,
-    Element: window.Element,
-    Node: window.Node,
-    DocumentFragment: window.DocumentFragment,
-    Event: window.Event,
-    CustomEvent: window.CustomEvent,
+    HTMLElement: constructors.HTMLElement,
+    Element: constructors.Element,
+    Node: constructors.Node,
+    DocumentFragment: constructors.DocumentFragment,
+    Event: constructors.Event,
+    CustomEvent: constructors.CustomEvent,
   });
   return () => Object.assign(target, previous);
 }
@@ -86,7 +87,6 @@ async function renderToStaticMarkup(
   Component: GeaConstructor,
   props: Props,
   slots: Slots,
-  metadata?: AstroComponentMetadata,
 ): Promise<{ html: string; attrs?: Record<string, string> }> {
   return withRenderLock(() => {
     const restoreDom = installDom();
@@ -96,10 +96,7 @@ async function renderToStaticMarkup(
       instance = new Component();
       applyProps(instance, props ?? {}, slots ?? {});
       instance.render(container);
-      return {
-        html: container.innerHTML,
-        ...(metadata?.hydrate ? { attrs: { "data-gea-renderer": "true" } } : {}),
-      };
+      return { html: container.innerHTML };
     } finally {
       instance?.dispose();
       restoreDom();
