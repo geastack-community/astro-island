@@ -3,6 +3,7 @@ export type GeaComponentLoader = () => Promise<{ default: GeaComponentConstructo
 
 const registry = new Map<string, GeaComponentLoader>();
 const mounted = new WeakMap<Element, { instance: InstanceType<GeaComponentConstructor> }>();
+const pending = new WeakMap<Element, Promise<void>>();
 
 /** Register a lazily-loaded Gea component for use by <GeaIsland>. */
 export function registerGeaIsland(name: string, loader: GeaComponentLoader): void {
@@ -12,18 +13,25 @@ export function registerGeaIsland(name: string, loader: GeaComponentLoader): voi
 }
 
 /** Mount one island element. Safe to call repeatedly for the same element. */
-export async function mountGeaIsland(element: Element): Promise<void> {
-  if (mounted.has(element)) return;
-  const name = element.getAttribute("data-gea-island");
-  if (!name) throw new Error("Missing data-gea-island attribute");
-  const loader = registry.get(name);
-  if (!loader) throw new Error(`No Gea island registered as "${name}"`);
+export function mountGeaIsland(element: Element): Promise<void> {
+  if (mounted.has(element)) return Promise.resolve();
+  const existing = pending.get(element);
+  if (existing) return existing;
 
-  const { default: Component } = await loader();
-  if (mounted.has(element) || !element.isConnected) return;
-  const instance = new Component();
-  instance.render(element);
-  mounted.set(element, { instance });
+  const task = (async () => {
+    const name = element.getAttribute("data-gea-island");
+    if (!name) throw new Error("Missing data-gea-island attribute");
+    const loader = registry.get(name);
+    if (!loader) throw new Error(`No Gea island registered as "${name}"`);
+
+    const { default: Component } = await loader();
+    if (mounted.has(element) || !element.isConnected) return;
+    const instance = new Component();
+    instance.render(element);
+    mounted.set(element, { instance });
+  })();
+  pending.set(element, task);
+  return task.finally(() => pending.delete(element));
 }
 
 /** Mount all currently registered island elements within a root. */
