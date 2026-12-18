@@ -1,0 +1,41 @@
+---
+import Counter from "../components/Counter";
+import TodoList from "../components/TodoList";
+import "../styles/global.css";
+---
+
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Interactive Astro and Gea Store demo." />
+    <title>Astro + Gea · Interactive Store Demo</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="hero">
+        <p class="eyebrow">ASTRO × GEAJS</p>
+        <h1>Real state.<br /><span>Real interaction.</span></h1>
+        <p class="intro">
+          Astro renders the page. Gea components and Stores power the interactive
+          islands below — with no custom mount API.
+        </p>
+        <div class="badges">
+          <span>SSR HTML</span>
+          <span>client:load</span>
+          <span>Reactive Store</span>
+        </div>
+      </header>
+
+      <div class="demo-grid">
+        <Counter client:load />
+        <TodoList client:load />
+      </div>
+
+      <footer>
+        Built with <code>@geastack-community/astro-island</code>,
+        <code>@geajs/core</code>, and Astro 7.
+      </footer>
+    </main>
+  </body>
+</html>
