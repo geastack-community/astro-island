@@ -5,8 +5,9 @@ import type { AstroIntegration } from "astro";
  * Adds Gea as a native Astro renderer and configures Gea's official JSX
  * compiler in Astro's Vite pipeline.
  *
- * After adding this integration, Gea components can be imported and used
- * directly in .astro files without a second Vite plugin registration.
+ * Gea's compiler-generated classes and the renderer must share one runtime
+ * module instance. Dedupe and bundle the core/SSR packages to avoid separate
+ * copies when this integration is installed from a linked workspace package.
  */
 export default function geaIsland(): AstroIntegration {
   return {
@@ -22,6 +23,12 @@ export default function geaIsland(): AstroIntegration {
         updateConfig({
           vite: {
             plugins: [geaPlugin()],
+            resolve: {
+              dedupe: ["@geajs/core", "@geajs/ssr"],
+            },
+            ssr: {
+              noExternal: ["@geajs/core", "@geajs/ssr"],
+            },
           },
         });
       },
