@@ -1,41 +1,68 @@
-export type GeaComponentConstructor = new (...args: never[]) => { render(target: Element): unknown };
-export type GeaComponentLoader = () => Promise<{ default: GeaComponentConstructor }>;
+import { Component as GeaComponent } from "@geajs/core";
+import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
 
-const registry = new Map<string, GeaComponentLoader>();
-const mounted = new WeakMap<Element, { instance: InstanceType<GeaComponentConstructor> }>();
-const pending = new WeakMap<Element, Promise<void>>();
+type GeaConstructor = typeof GeaComponent & {
+  new (): InstanceType<typeof GeaComponent>;
+};
+type Props = Record<string, unknown>;
+type Slots = Record<string, string>;
 
-/** Register a lazily-loaded Gea component for use by <GeaIsland>. */
-export function registerGeaIsland(name: string, loader: GeaComponentLoader): void {
-  if (!name.trim()) throw new TypeError("Gea island name must not be empty");
-  if (registry.has(name)) throw new Error(`Gea island "${name}" is already registered`);
-  registry.set(name, loader);
+function createSlotNode(html: string): Node {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  return template.content;
 }
 
-/** Mount one island element. Safe to call repeatedly for the same element. */
-export function mountGeaIsland(element: Element): Promise<void> {
-  if (mounted.has(element)) return Promise.resolve();
-  const existing = pending.get(element);
-  if (existing) return existing;
+function applyProps(
+  instance: InstanceType<typeof GeaComponent>,
+  props: Props,
+  slots: Slots,
+): void {
+  const values: Props = { ...props };
+  delete values.children;
+  if (slots.default !== undefined) values.children = createSlotNode(slots.default);
 
-  const task = (async () => {
-    const name = element.getAttribute("data-gea-island");
-    if (!name) throw new Error("Missing data-gea-island attribute");
-    const loader = registry.get(name);
-    if (!loader) throw new Error(`No Gea island registered as "${name}"`);
+  const thunks: Record<string, () => unknown> = {};
+  for (const [key, value] of Object.entries(values)) {
+    thunks[key] = () => value;
+  }
 
-    const { default: Component } = await loader();
-    if (mounted.has(element) || !element.isConnected) return;
+  const setProps = (instance as unknown as Record<PropertyKey, unknown>)[GEA_SET_PROPS];
+  if (typeof setProps === "function") {
+    (setProps as (this: InstanceType<typeof GeaComponent>, value: Record<string, () => unknown>) => void).call(instance, thunks);
+  } else if (Object.keys(thunks).length > 0) {
+    throw new Error("[astro-island] This Gea component does not expose the Gea props protocol.");
+  }
+}
+
+/** Astro invokes this hydrator according to client:load/idle/visible/media/only. */
+export default (element: HTMLElement) =>
+  async (
+    Component: GeaConstructor,
+    props: Props,
+    slots: Slots,
+  ): Promise<void> => {
+    if (typeof Component !== "function" || !(Component === GeaComponent || Component.prototype instanceof GeaComponent)) {
+      throw new TypeError("[astro-island] Expected a Gea Component subclass.");
+    }
+
     const instance = new Component();
-    instance.render(element);
-    mounted.set(element, { instance });
-  })();
-  pending.set(element, task);
-  return task.finally(() => pending.delete(element));
-}
+    try {
+      applyProps(instance, props ?? {}, slots ?? {});
+      // Gea's current runtime performs a deterministic client render rather
+      // than adopting the SSR DOM tree. Keep SSR HTML visible until this point.
+      element.replaceChildren();
+      instance.render(element);
+    } catch (error) {
+      instance.dispose();
+      throw error;
+    }
 
-/** Mount all currently registered island elements within a root. */
-export async function mountGeaIslands(root: ParentNode = document): Promise<void> {
-  const elements = root.querySelectorAll("[data-gea-island]");
-  await Promise.all(Array.from(elements, (element) => mountGeaIsland(element)));
-}
+    element.addEventListener(
+      "astro:unmount",
+      () => {
+        instance.dispose();
+      },
+      { once: true },
+    );
+  };
