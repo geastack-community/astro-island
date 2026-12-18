@@ -9,7 +9,7 @@ The integration lets Astro recognize Gea components directly. There is no compon
 - Astro 5 or 6
 - `@geajs/core` 1.5.0 or newer
 - `@geajs/ssr` 1.0.4 or newer
-- A Gea-compatible JSX compiler/transform for Gea `.tsx` components
+- A Gea-compatible JSX compiler/transform for Gea `.tsx` components. The compiler is provided by `@geajs/vite-plugin`.
 
 ## Install
 
@@ -83,7 +83,11 @@ npm run build
 
 ## Compatibility notes
 
-The renderer targets public Gea component, compiler-runtime, and SSR client APIs. `@geajs/ssr` 1.0.4 does not currently export its component-level `renderToString()` helper from the package entrypoints, so this integration performs the same component render with LinkeDOM on the server. It resets Gea's public SSR UID counter before each render and serializes render passes because Gea's SSR implementation relies on process-wide DOM globals.
+The renderer targets public Gea component, compiler-runtime, and SSR client APIs. `@geajs/ssr` 1.0.4 does not currently export its component-level `renderToString()` helper from the package entrypoints, so this integration currently performs the equivalent component render with LinkeDOM on the server. It resets Gea's public SSR UID counter before each render and serializes render passes because Gea's SSR implementation relies on process-wide DOM globals.
+
+### JSX compiler compatibility
+
+`@geajs/vite-plugin` 1.5.0 currently declares Vite `^8.0.0` as its peer dependency. Astro 5 uses Vite 6 and Astro 6 uses Vite 7, so this integration does not silently install or inject that plugin: doing so would create an unsupported Vite combination. Until the Gea compiler plugin publishes a Vite-compatible release for Astro's supported Vite versions, configure a compatible Gea transform in the Astro project's Vite pipeline yourself. The CI matrix checks the renderer against both Astro 5 and Astro 6; it does not claim the Gea JSX compiler is bundled.
 
 ## License
 
