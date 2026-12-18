@@ -46,6 +46,15 @@ export default function geaIsland(): AstroIntegration {
               jsx: "automatic",
               jsxImportSource: "@geajs/core",
             },
+            // Dependency optimization runs a separate esbuild scan. Configure
+            // its JSX runtime too; the top-level esbuild option alone does not
+            // affect this scanner, which otherwise assumes React for TSX files.
+            optimizeDeps: {
+              esbuildOptions: {
+                jsx: "automatic",
+                jsxImportSource: "@geajs/core",
+              },
+            },
           },
         });
       },
