@@ -1,5 +1,6 @@
 import { Component as GeaComponent } from "@geajs/core";
 import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
+import { resetUidCounter } from "@geajs/core/ssr";
 import type { NamedSSRLoadedRendererValue } from "astro";
 import { parseHTML } from "linkedom";
 
@@ -89,6 +90,7 @@ async function renderToStaticMarkup(
   slots: Slots,
 ): Promise<{ html: string; attrs?: Record<string, string> }> {
   return withRenderLock(() => {
+    resetUidCounter(0);
     const restoreDom = installDom();
     const container = document.createElement("div");
     let instance: GeaInstance | undefined;
