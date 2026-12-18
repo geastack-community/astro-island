@@ -1,4 +1,5 @@
 import { geaPlugin } from "@geajs/vite-plugin";
+import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 
 /**
@@ -31,6 +32,19 @@ export default function geaIsland(): AstroIntegration {
             },
             ssr: {
               noExternal: ["@geajs/core", "@geajs/ssr"],
+            },
+            // Linked/file: dependencies resolve to the package source directory,
+            // which can be outside the consuming Astro app root.
+            server: {
+              fs: {
+                allow: [process.cwd(), fileURLToPath(new URL("..", import.meta.url))],
+              },
+            },
+            // Vite dev uses the development JSX runtime. Explicitly point it at
+            // Gea so TSX files never fall back to react/jsx-dev-runtime.
+            esbuild: {
+              jsx: "automatic",
+              jsxImportSource: "@geajs/core",
             },
           },
         });
