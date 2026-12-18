@@ -1,0 +1,42 @@
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background: #0b0e14;
+  color: #edf2fa;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+button, input { font: inherit; }
+.shell { width: min(1080px, calc(100% - 40px)); margin: 0 auto; padding: 76px 0 36px; }
+.hero { max-width: 720px; margin-bottom: 48px; }
+.eyebrow { color: #78dcca; font: 700 11px/1.4 ui-monospace, monospace; letter-spacing: .16em; }
+h1 { margin: 16px 0; font-size: clamp(42px, 8vw, 76px); line-height: .98; letter-spacing: -.06em; }
+h1 span { color: #78dcca; }
+.intro, .muted { color: #9aa8ba; line-height: 1.7; }
+.intro { max-width: 580px; font-size: 17px; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.badges span { border: 1px solid #273447; border-radius: 999px; padding: 7px 11px; color: #b8c7d9; font: 12px ui-monospace, monospace; }
+.demo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.panel { min-height: 290px; padding: 26px; border: 1px solid #253246; border-radius: 18px; background: #111823; box-shadow: 0 18px 55px #0003; }
+.panel h2 { margin: 8px 0 14px; font-size: 24px; }
+.counter-value { margin: 22px 0 0; font-size: 64px; font-weight: 700; letter-spacing: -.06em; }
+.actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 22px; }
+button { border: 0; border-radius: 9px; padding: 10px 15px; color: #071411; background: #78dcca; font-weight: 700; cursor: pointer; }
+button:hover { filter: brightness(1.08); }
+button.secondary { color: #d5dfec; background: #293649; }
+.todo-form { display: flex; gap: 8px; margin: 18px 0; }
+.todo-form input { min-width: 0; flex: 1; border: 1px solid #34445b; border-radius: 9px; padding: 10px 12px; color: #edf2fa; background: #0b111a; }
+.todo-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.todo { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 10px; background: #182333; }
+.todo span { flex: 1; overflow-wrap: anywhere; }
+.todo.done span { color: #75869b; text-decoration: line-through; }
+.todo button { padding: 4px 8px; color: #dce7f3; background: transparent; }
+.todo button.toggle { color: #78dcca; font-size: 18px; }
+.todo button.remove { color: #f09a9a; font-size: 20px; }
+footer { margin-top: 34px; color: #77879b; font-size: 12px; }
+code { color: #a8e9dd; }
+@media (max-width: 720px) {
+  .shell { padding-top: 44px; }
+  .demo-grid { grid-template-columns: 1fr; }
+}
