@@ -1,23 +1,26 @@
 # @geastack-community/astro-island
 
-Native [Astro](https://astro.build/) renderer for [Gea](https://github.com/dashersw/gea) (GeaJS).
+Native [Astro 7](https://astro.build/) renderer and compiler integration for [Gea](https://github.com/dashersw/gea).
 
-The integration lets Astro recognize Gea components directly. There is no component registry, string-based component lookup, custom island wrapper, or manual mount API.
+Gea components are ordinary imports in Astro files. The integration registers the native Astro renderer **and** configures Gea's official Vite compiler automatically. There is no component registry, custom island wrapper, manual mount API, or Gea-core fork.
 
 ## Requirements
 
-- Astro 5 or 6
+- Astro 7 (Vite 8)
 - `@geajs/core` 1.5.0 or newer
 - `@geajs/ssr` 1.0.4 or newer
-- A Gea-compatible JSX compiler/transform for Gea `.tsx` components. The compiler is provided by `@geajs/vite-plugin`.
+
+Astro 7 is intentional: Gea's current `@geajs/vite-plugin` 1.5.x requires Vite 8. The integration does not modify or patch Gea core.
 
 ## Install
 
 ```sh
-npm install @geastack-community/astro-island @geajs/core @geajs/ssr
+npm install @geastack-community/astro-island @geajs/core @geajs/ssr astro
 ```
 
 ## Configure
+
+Add the integration once:
 
 ```ts
 // astro.config.ts
@@ -29,65 +32,93 @@ export default defineConfig({
 });
 ```
 
-## Use Gea components directly
+This automatically registers the Gea renderer and adds `geaPlugin()` from `@geajs/vite-plugin` to Astro's Vite pipeline.
 
-Import a Gea component in an Astro page and use Astro's built-in client directives:
+## Use components directly
 
 ```astro
 ---
 import Counter from "../components/Counter";
-import SearchBox from "../components/SearchBox";
 ---
 
 <Counter client:load />
-<SearchBox client:visible />
 ```
 
-The supported directives are Astro's native `client:load`, `client:idle`, `client:visible`, `client:media`, and `client:only`. Components without a client directive are rendered on the server and remain static HTML.
+Astro's native `client:load`, `client:idle`, `client:visible`, `client:media`, and `client:only` directives control when an interactive Gea component is loaded. Without a client directive, the component is rendered as static HTML.
 
-A component is an ordinary Gea component:
+## Use Gea Stores
 
-```tsx
-import { Component } from "@geajs/core";
+Stores are normal Gea stores. Import a singleton into any component and mutate it directly; Gea's proxy-based reactivity updates the component.
 
-export default class Counter extends Component {
+```ts
+// stores/counter.ts
+import { Store } from "@geajs/core";
+
+class CounterStore extends Store {
   count = 0;
 
+  increment() {
+    this.count++;
+  }
+}
+
+export default new CounterStore();
+```
+
+```tsx
+// components/Counter.tsx
+import { Component } from "@geajs/core";
+import counter from "../stores/counter";
+
+export default class Counter extends Component {
   template() {
     return (
-      <button click={() => this.count++}>
-        Count: {this.count}
+      <button click={() => counter.increment()}>
+        Count: {counter.count}
       </button>
     );
   }
 }
 ```
 
-## Rendering and lifecycle
+Use it from Astro exactly like any other component:
 
-- Astro owns routing, layouts, content, and page navigation.
-- Gea components are detected by their inheritance from `@geajs/core`'s `Component`.
-- Gea's server renderer produces the initial HTML.
-- Client directives control when the component is hydrated in the browser.
-- Client hydration delegates to the public `@geajs/ssr/client` entrypoint, including Gea's UID reset and client rendering lifecycle. Gea 1.0.x currently clears and re-renders the island rather than adopting existing SSR nodes.
-- Astro's `astro:unmount` event disposes the Gea component and its reactive subscriptions.
-- The default Astro slot is passed to the component as `props.children`.
+```astro
+---
+import Counter from "../components/Counter";
+---
 
-## Development
+<Counter client:load />
+```
+
+## Run the interactive demo
+
+The repository includes a working Astro application with a counter Store and a todo Store. You can increment/decrement/reset the shared counter, add tasks, toggle completion, and remove tasks in the browser.
+
+From the repository root:
 
 ```sh
 npm install
-npm run check
-npm run build
+npm run demo:dev
 ```
 
-## Compatibility notes
+Then open the local URL printed by Astro. To verify a production build:
 
-The renderer targets public Gea component, compiler-runtime, and SSR client APIs. `@geajs/ssr` 1.0.4 does not currently export its component-level `renderToString()` helper from the package entrypoints, so this integration currently performs the equivalent component render with LinkeDOM on the server. It resets Gea's public SSR UID counter before each render and serializes render passes because Gea's SSR implementation relies on process-wide DOM globals.
+```sh
+npm run demo:build
+```
 
-### JSX compiler compatibility
+The same demo is built in CI, so the integration is checked against an actual Astro app rather than only isolated renderer unit tests.
 
-`@geajs/vite-plugin` 1.5.0 currently declares Vite `^8.0.0` as its peer dependency. Astro 5 uses Vite 6 and Astro 6 uses Vite 7, so this integration does not silently install or inject that plugin: doing so would create an unsupported Vite combination. Until the Gea compiler plugin publishes a Vite-compatible release for Astro's supported Vite versions, configure a compatible Gea transform in the Astro project's Vite pipeline yourself. The CI matrix checks the renderer against both Astro 5 and Astro 6; it does not claim the Gea JSX compiler is bundled.
+## Rendering and lifecycle
+
+- Astro owns routing, layouts, content, and page navigation.
+- Gea components are detected through their `Component` base class.
+- The server renderer uses LinkeDOM because `@geajs/ssr` 1.0.4 does not publicly export its component-level `renderToString()` helper.
+- Server render passes are serialized because Gea's current SSR path uses process-wide DOM globals.
+- Client hydration delegates to the public `@geajs/ssr/client` entrypoint. In Gea 1.0.x, this clears and re-renders the island rather than adopting existing SSR nodes.
+- Astro's `astro:unmount` event disposes the Gea component.
+- The default Astro slot is passed as `props.children`.
 
 ## License
 
