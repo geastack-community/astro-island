@@ -1,6 +1,5 @@
 import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
 import { resetUidCounter } from "@geajs/core/ssr";
-import type { NamedSSRLoadedRendererValue } from "astro";
 import { parseHTML } from "linkedom";
 import { isGeaComponent, type GeaConstructor, type GeaInstance } from "./component.js";
 
@@ -96,7 +95,9 @@ async function renderToStaticMarkup(
   });
 }
 
-const renderer: NamedSSRLoadedRendererValue = {
+// Keep the renderer structurally typed: Astro 7 no longer re-exports
+// NamedSSRLoadedRendererValue from the `astro` package entrypoint.
+const renderer = {
   name: "@geastack-community/astro-island",
   check,
   renderToStaticMarkup,
