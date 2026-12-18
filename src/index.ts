@@ -24,4 +24,3 @@ export default function geaIsland(options: GeaIslandIntegrationOptions = {}): As
   };
 }
 
-export { default as GeaIsland } from "./GeaIsland.astro";
