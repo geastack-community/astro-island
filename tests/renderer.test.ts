@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Component } from "@geajs/core";
-import { CompiledComponent, CompiledStaticComponent, CompiledStaticElementComponent, GEA_CREATE_TEMPLATE } from "@geajs/core/compiler-runtime";
+import { CompiledComponent, CompiledStaticComponent, CompiledStaticElementComponent, GEA_CREATE_TEMPLATE, GEA_STATIC_TEMPLATE } from "@geajs/core/compiler-runtime";
 import renderer from "../src/server.js";
 import geaIsland from "../src/index.js";
 
@@ -24,11 +24,19 @@ class CompiledGreeting extends CompiledComponent {
   }
 }
 
+class StaticElementGreeting extends CompiledStaticElementComponent {
+  [GEA_STATIC_TEMPLATE](): HTMLElement {
+    const element = document.createElement("p");
+    element.textContent = "Static Gea component";
+    return element;
+  }
+}
+
 test("the renderer recognizes source and compiler-generated Gea component bases", async () => {
   assert.equal(await renderer.check(Greeting), true);
   assert.equal(await renderer.check(CompiledGreeting), true);
   assert.equal(await renderer.check(CompiledStaticComponent), true);
-  assert.equal(await renderer.check(CompiledStaticElementComponent), true);
+  assert.equal(await renderer.check(StaticElementGreeting), true);
   assert.equal(await renderer.check(class NotAComponent {}), false);
 });
 
