@@ -1,14 +1,14 @@
 # @geastack-community/astro-island
 
-Astro integration and lightweight island runtime for [Gea](https://github.com/dashersw/gea) (GeaJS). It lets an Astro page progressively mount independently bundled Gea components without replacing Astro's page rendering model.
+Native [Astro](https://astro.build/) renderer for [Gea](https://github.com/dashersw/gea) (GeaJS).
 
-> **Current scope (0.1):** client-mounted islands. The Astro page and surrounding content remain Astro-rendered; registered Gea components mount only inside their island containers. Server-rendered Gea markup and DOM hydration are not yet provided by this package.
+The integration lets Astro recognize Gea components directly. There is no component registry, string-based component lookup, custom island wrapper, or manual mount API.
 
 ## Requirements
 
 - Astro 5 or 6
-- `@geajs/core` 1.x
-- A Gea-compatible JSX transform/build setup (normally the Gea Vite plugin)
+- `@geajs/core` 1.5.0 or newer
+- A Gea-compatible JSX compiler/transform for Gea `.tsx` components
 
 ## Install
 
@@ -16,50 +16,35 @@ Astro integration and lightweight island runtime for [Gea](https://github.com/da
 npm install @geastack-community/astro-island @geajs/core
 ```
 
-## Configure Astro
+## Configure
 
 ```ts
 // astro.config.ts
 import { defineConfig } from "astro/config";
-import geaIsland from "@geastack-community/astro-island";
+import gea from "@geastack-community/astro-island";
 
 export default defineConfig({
-  integrations: [geaIsland()],
+  integrations: [gea()],
 });
 ```
 
-## Register a Gea component
+## Use Gea components directly
 
-Register components from a browser entry point using dynamic imports. The loader is split by Vite, so a component is loaded only when its island is mounted.
-
-```ts
-// src/scripts/gea-islands.ts
-import { registerGeaIsland } from "@geastack-community/astro-island/client";
-
-registerGeaIsland("counter", () => import("../components/Counter"));
-```
-
-Load that entry on the page:
+Import a Gea component in an Astro page and use Astro's built-in client directives:
 
 ```astro
 ---
-// src/pages/index.astro
-import GeaIsland from "@geastack-community/astro-island/component";
+import Counter from "../components/Counter";
+import SearchBox from "../components/SearchBox";
 ---
-<html>
-  <body>
-    <h1>Astro content</h1>
-    <GeaIsland name="counter">
-      <p>This fallback content is replaced when the Gea component mounts.</p>
-    </GeaIsland>
-    <script>
-      import "../scripts/gea-islands";
-    </script>
-  </body>
-</html>
+
+<Counter client:load />
+<SearchBox client:visible />
 ```
 
-The component module should default-export a Gea component class whose instance exposes `render(element)`:
+The supported directives are Astro's native `client:load`, `client:idle`, `client:visible`, `client:media`, and `client:only`. Components without a client directive are rendered on the server and remain static HTML.
+
+A component is an ordinary Gea component:
 
 ```tsx
 import { Component } from "@geajs/core";
@@ -77,32 +62,15 @@ export default class Counter extends Component {
 }
 ```
 
-## Island API
+## Rendering and lifecycle
 
-`<GeaIsland name="counter" id="counter" class="widget" data-theme="dark" />`
-
-- `name` selects a component registered with `registerGeaIsland`.
-- `class`, `id`, and `data-*` attributes are forwarded to the host element.
-- Slot content is rendered by Astro as initial/fallback content and is replaced when Gea mounts.
-- The integration mounts islands on initial page load and Astro client-side navigation. Set `geaIsland({ autoMount: false })` to disable automatic mounting and call `mountGeaIslands()` yourself.
-
-## Manual mounting
-
-```ts
-import { mountGeaIsland, mountGeaIslands } from "@geastack-community/astro-island/client";
-
-await mountGeaIslands();
-const element = document.querySelector('[data-gea-island="counter"]');
-if (element) await mountGeaIsland(element);
-```
-
-## Design
-
-- Astro owns routing, layouts, content, and the outer document.
-- Gea owns the DOM inside each island host after mounting.
-- Component modules are lazy-loaded through explicit loaders; no runtime string-to-import guessing.
-- The package does not patch Astro's renderer pipeline or require React compatibility.
-- Island component instances are mounted once per host element.
+- Astro owns routing, layouts, content, and page navigation.
+- Gea components are detected by their inheritance from `@geajs/core`'s `Component`.
+- Gea's server renderer produces the initial HTML.
+- Client directives control when the component is instantiated in the browser.
+- Gea currently re-renders the component into the island root on the client rather than reconciling/adopting the server DOM. This is the hydration behavior provided by Gea's current runtime.
+- Astro's `astro:unmount` event disposes the Gea component and its reactive subscriptions.
+- The default Astro slot is passed to the component as `props.children`.
 
 ## Development
 
@@ -112,12 +80,9 @@ npm run check
 npm run build
 ```
 
-## Roadmap
+## Compatibility notes
 
-- Server-rendered Gea island output and hydration, backed by the supported Gea SSR APIs.
-- Explicit loading/error states and unmount lifecycle.
-- Integration tests against real Astro builds (static output and dev server).
-- Compatibility matrix for Astro and Gea releases.
+The renderer targets the public Gea component and compiler-runtime APIs. Server rendering uses LinkeDOM, matching the DOM-backed rendering model currently used by Gea SSR. Render passes are serialized because Gea's current SSR implementation relies on process-wide DOM globals.
 
 ## License
 
