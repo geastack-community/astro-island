@@ -22,7 +22,10 @@ export default function geaIsland(): AstroIntegration {
 
         updateConfig({
           vite: {
-            plugins: [geaPlugin()],
+            // Astro 7 may resolve a nested Vite copy whose Plugin type is nominally
+            // incompatible with the Vite version used by @geajs/vite-plugin.
+            // The plugin API is runtime-compatible; keep this cast at the boundary.
+            plugins: [geaPlugin() as never],
             resolve: {
               dedupe: ["@geajs/core", "@geajs/ssr"],
             },
