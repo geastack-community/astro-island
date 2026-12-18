@@ -62,7 +62,7 @@ export default (element: HTMLElement) =>
     };
 
     try {
-      hydrate(AstroGeaComponent as GeaConstructor, element);
+      hydrate(AstroGeaComponent as unknown as Parameters<typeof hydrate>[0], element);
     } catch (error) {
       instance?.dispose();
       throw error;
