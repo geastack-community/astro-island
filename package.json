@@ -1,16 +1,26 @@
 {
   "name": "@geastack-community/astro-island",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
-  "description": "Native Astro renderer for Gea components",
+  "description": "Native Astro renderer and hydration integration for Gea components",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/geastack-community/astro-island.git"
   },
   "homepage": "https://github.com/geastack-community/astro-island#readme",
-  "keywords": ["astro", "gea", "geajs", "islands", "integration", "renderer"],
-  "files": ["dist", "README.md"],
+  "keywords": [
+    "astro",
+    "gea",
+    "geajs",
+    "islands",
+    "integration",
+    "renderer"
+  ],
+  "files": [
+    "dist",
+    "README.md"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -31,7 +41,8 @@
   },
   "peerDependencies": {
     "@geajs/core": "^1.5.0",
-    "astro": "^5.0.0 || ^6.0.0"
+    "astro": "^5.0.0 || ^6.0.0",
+    "@geajs/ssr": "^1.0.4"
   },
   "dependencies": {
     "linkedom": "^0.18.12"
@@ -40,7 +51,8 @@
     "@geajs/core": "^1.5.0",
     "@types/node": "^25.0.0",
     "astro": "^5.0.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "@geajs/ssr": "^1.0.4"
   },
   "publishConfig": {
     "access": "public"
