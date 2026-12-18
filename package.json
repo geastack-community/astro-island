@@ -1,26 +1,16 @@
 {
   "name": "@geastack-community/astro-island",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Astro integration and island runtime for Gea components",
+  "description": "Native Astro renderer for Gea components",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/geastack-community/astro-island.git"
   },
   "homepage": "https://github.com/geastack-community/astro-island#readme",
-  "keywords": [
-    "astro",
-    "gea",
-    "geajs",
-    "islands",
-    "integration"
-  ],
-  "files": [
-    "dist",
-    "src",
-    "README.md"
-  ],
+  "keywords": ["astro", "gea", "geajs", "islands", "integration", "renderer"],
+  "files": ["dist", "README.md"],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -30,17 +20,25 @@
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
     },
-    "./component": "./src/GeaIsland.astro"
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json"
   },
   "peerDependencies": {
-    "@geajs/core": "^1.0.0",
+    "@geajs/core": "^1.5.0",
     "astro": "^5.0.0 || ^6.0.0"
   },
+  "dependencies": {
+    "linkedom": "^0.18.12"
+  },
   "devDependencies": {
+    "@geajs/core": "^1.5.0",
+    "@types/node": "^25.0.0",
     "astro": "^5.0.0",
     "typescript": "^5.7.0"
   },
