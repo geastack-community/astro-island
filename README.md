@@ -8,12 +8,13 @@ The integration lets Astro recognize Gea components directly. There is no compon
 
 - Astro 5 or 6
 - `@geajs/core` 1.5.0 or newer
+- `@geajs/ssr` 1.0.4 or newer
 - A Gea-compatible JSX compiler/transform for Gea `.tsx` components
 
 ## Install
 
 ```sh
-npm install @geastack-community/astro-island @geajs/core
+npm install @geastack-community/astro-island @geajs/core @geajs/ssr
 ```
 
 ## Configure
@@ -67,8 +68,8 @@ export default class Counter extends Component {
 - Astro owns routing, layouts, content, and page navigation.
 - Gea components are detected by their inheritance from `@geajs/core`'s `Component`.
 - Gea's server renderer produces the initial HTML.
-- Client directives control when the component is instantiated in the browser.
-- Gea currently re-renders the component into the island root on the client rather than reconciling/adopting the server DOM. This is the hydration behavior provided by Gea's current runtime.
+- Client directives control when the component is hydrated in the browser.
+- Client hydration delegates to the public `@geajs/ssr/client` entrypoint, including Gea's UID reset and client rendering lifecycle. Gea 1.0.x currently clears and re-renders the island rather than adopting existing SSR nodes.
 - Astro's `astro:unmount` event disposes the Gea component and its reactive subscriptions.
 - The default Astro slot is passed to the component as `props.children`.
 
@@ -82,7 +83,7 @@ npm run build
 
 ## Compatibility notes
 
-The renderer targets the public Gea component and compiler-runtime APIs. Server rendering uses LinkeDOM, matching the DOM-backed rendering model currently used by Gea SSR. Render passes are serialized because Gea's current SSR implementation relies on process-wide DOM globals.
+The renderer targets public Gea component, compiler-runtime, and SSR client APIs. `@geajs/ssr` 1.0.4 does not currently export its component-level `renderToString()` helper from the package entrypoints, so this integration performs the same component render with LinkeDOM on the server. It resets Gea's public SSR UID counter before each render and serializes render passes because Gea's SSR implementation relies on process-wide DOM globals.
 
 ## License
 
