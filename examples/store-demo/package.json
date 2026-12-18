@@ -1,0 +1,16 @@
+{
+  "name": "astro-island-store-demo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@geastack-community/astro-island": "file:../..",
+    "@geajs/core": "^1.5.1",
+    "@geajs/ssr": "^1.0.4",
+    "astro": "^7.0.0"
+  }
+}
