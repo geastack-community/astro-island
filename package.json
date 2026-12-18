@@ -38,7 +38,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "check": "tsc --noEmit -p tsconfig.json",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --test tests/*.test.ts",
+    "demo:dev": "npm run build && npm --prefix examples/store-demo install && npm --prefix examples/store-demo run dev",
+    "demo:build": "npm run build && npm --prefix examples/store-demo install && npm --prefix examples/store-demo run build"
   },
   "peerDependencies": {
     "@geajs/core": "^1.5.0",
@@ -55,8 +57,7 @@
     "typescript": "^5.7.0",
     "@geajs/ssr": "^1.0.4",
     "tsx": "^4.21.0",
-    "astro": "^7.0.0",
-    "@geajs/vite-plugin": "^1.5.0"
+    "astro": "^7.0.0"
   },
   "publishConfig": {
     "access": "public"
