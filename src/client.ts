@@ -1,11 +1,7 @@
-import { Component as GeaComponent } from "@geajs/core";
 import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
 import { hydrate } from "@geajs/ssr/client";
+import { isGeaComponent, type GeaConstructor, type GeaInstance } from "./component.js";
 
-type GeaConstructor = typeof GeaComponent & {
-  new (): InstanceType<typeof GeaComponent>;
-};
-type GeaInstance = InstanceType<typeof GeaComponent>;
 type Props = Record<string, unknown>;
 type Slots = Record<string, string>;
 
@@ -21,36 +17,26 @@ function createPropsThunks(props: Props, slots: Slots): Record<string, () => unk
   if (slots.default !== undefined) values.children = createSlotNode(slots.default);
 
   const thunks: Record<string, () => unknown> = {};
-  for (const [key, value] of Object.entries(values)) {
-    thunks[key] = () => value;
-  }
+  for (const [key, value] of Object.entries(values)) thunks[key] = () => value;
   return thunks;
 }
 
-/** Astro invokes this hydrator according to its native client directive. */
 export default (element: HTMLElement) =>
   async (
     Component: GeaConstructor,
     props: Props,
     slots: Slots,
   ): Promise<void> => {
-    if (
-      typeof Component !== "function" ||
-      !(Component === GeaComponent || Component.prototype instanceof GeaComponent)
-    ) {
-      throw new TypeError("[astro-island] Expected a Gea Component subclass.");
+    if (!isGeaComponent(Component)) {
+      throw new TypeError("[astro-island] Expected a Gea component class.");
     }
 
     const thunks = createPropsThunks(props ?? {}, slots ?? {});
     let instance: GeaInstance | undefined;
 
-    // Delegate UID restoration and the client render lifecycle to Gea's
-    // supported SSR client entrypoint. The thin subclass injects Astro props
-    // before the component's first render and captures the instance so Astro
-    // navigation can dispose it.
     const AstroGeaComponent = class extends Component {
-      constructor() {
-        super();
+      constructor(...args: any[]) {
+        super(...args);
         instance = this as GeaInstance;
         const setProps = (this as unknown as Record<PropertyKey, unknown>)[GEA_SET_PROPS];
         if (typeof setProps === "function") {
@@ -68,9 +54,5 @@ export default (element: HTMLElement) =>
       throw error;
     }
 
-    element.addEventListener(
-      "astro:unmount",
-      () => instance?.dispose(),
-      { once: true },
-    );
+    element.addEventListener("astro:unmount", () => instance?.dispose(), { once: true });
   };
