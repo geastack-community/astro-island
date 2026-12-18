@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Component } from "@geajs/core";
-import { GEA_CREATE_TEMPLATE } from "@geajs/core/compiler-runtime";
+import { CompiledComponent, GEA_CREATE_TEMPLATE } from "@geajs/core/compiler-runtime";
 import renderer from "../src/server.js";
 import geaIsland from "../src/index.js";
 
@@ -15,8 +15,18 @@ class Greeting extends Component {
   }
 }
 
-test("the renderer recognizes Gea Component subclasses", async () => {
+// This is the base emitted by Gea's JSX compiler for many class components.
+class CompiledGreeting extends CompiledComponent {
+  [GEA_CREATE_TEMPLATE](): Node {
+    const element = document.createElement("p");
+    element.textContent = "Compiled Gea component";
+    return element;
+  }
+}
+
+test("the renderer recognizes source and compiler-generated Gea component bases", async () => {
   assert.equal(await renderer.check(Greeting), true);
+  assert.equal(await renderer.check(CompiledGreeting), true);
   assert.equal(await renderer.check(class NotAComponent {}), false);
 });
 
@@ -28,6 +38,11 @@ test("the renderer applies props and returns server-rendered HTML", async () => 
   );
 
   assert.equal(result.html, "<p>Hello from Gea</p>");
+});
+
+test("the renderer renders a compiler-generated Gea component", async () => {
+  const result = await renderer.renderToStaticMarkup(CompiledGreeting, {}, {});
+  assert.equal(result.html, "<p>Compiled Gea component</p>");
 });
 
 test("the integration registers the native Astro renderer", () => {
