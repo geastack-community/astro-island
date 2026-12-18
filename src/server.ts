@@ -67,7 +67,24 @@ async function withRenderLock<T>(render: () => T): Promise<T> {
 }
 
 async function check(Component: unknown): Promise<boolean> {
-  return isGeaComponent(Component);
+  const prototype = typeof Component === "function" ? Component.prototype : undefined;
+  const chain: string[] = [];
+  for (let current = prototype; current; current = Object.getPrototypeOf(current)) {
+    chain.push(current.constructor?.name ?? "<anonymous>");
+  }
+  const accepted = isGeaComponent(Component);
+  if (!accepted) {
+    console.info("[astro-island] Rejected renderer candidate", {
+      type: typeof Component,
+      name: typeof Component === "function" ? Component.name : undefined,
+      chain,
+      render: typeof prototype?.render,
+      dispose: typeof prototype?.dispose,
+      createTemplate: typeof prototype?.[Symbol.for("gea.component.createTemplate")],
+      setProps: typeof prototype?.[Symbol.for("gea.component.setProps")],
+    });
+  }
+  return accepted;
 }
 
 async function renderToStaticMarkup(
