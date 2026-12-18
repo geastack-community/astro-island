@@ -10,25 +10,30 @@ const GEA_CREATE_TEMPLATE = Symbol.for("gea.component.createTemplate");
 const GEA_SET_PROPS = Symbol.for("gea.component.setProps");
 
 function hasStaticTemplateBase(prototype: object): boolean {
+  let hasLifecycleBase = false;
+  let hasTemplateMethod = false;
+
   for (let current: object | null = prototype; current; current = Object.getPrototypeOf(current)) {
     const descriptor = Object.getOwnPropertyDescriptor(current, "el");
-    const hasTemplateMethod = Object.getOwnPropertySymbols(current).some(
-      (symbol) => typeof (current as Record<PropertyKey, unknown>)[symbol] === "function",
-    );
-
-    // Gea's static compiler bases use a private symbol for their template
-    // method (not Symbol.for), and expose the same render/dispose/el lifecycle.
     if (
       typeof (current as Record<string, unknown>).render === "function" &&
       typeof (current as Record<string, unknown>).dispose === "function" &&
       typeof (current as Record<string, unknown>).created === "function" &&
-      typeof descriptor?.get === "function" &&
-      hasTemplateMethod
+      typeof descriptor?.get === "function"
     ) {
-      return true;
+      hasLifecycleBase = true;
+    }
+
+    // The optimized template method lives on the concrete user subclass,
+    // while render/dispose live on its minified runtime base.
+    if (Object.getOwnPropertySymbols(current).some(
+      (symbol) => typeof (current as Record<PropertyKey, unknown>)[symbol] === "function",
+    )) {
+      hasTemplateMethod = true;
     }
   }
-  return false;
+
+  return hasLifecycleBase && hasTemplateMethod;
 }
 
 /**
