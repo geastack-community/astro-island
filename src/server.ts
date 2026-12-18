@@ -1,13 +1,9 @@
-import { Component as GeaComponent } from "@geajs/core";
 import { GEA_SET_PROPS } from "@geajs/core/compiler-runtime";
 import { resetUidCounter } from "@geajs/core/ssr";
 import type { NamedSSRLoadedRendererValue } from "astro";
 import { parseHTML } from "linkedom";
+import { isGeaComponent, type GeaConstructor, type GeaInstance } from "./component.js";
 
-type GeaConstructor = typeof GeaComponent & {
-  new (): InstanceType<typeof GeaComponent>;
-};
-type GeaInstance = InstanceType<typeof GeaComponent>;
 type Props = Record<string, unknown>;
 type Slots = Record<string, string>;
 
@@ -32,8 +28,6 @@ function installDom(): () => void {
   return () => Object.assign(target, previous);
 }
 
-// Gea's compiler emits template construction that reads the DOM at module
-// evaluation time. Install a DOM before Astro imports application components.
 installDom();
 
 function createSlotNode(html: string): Node {
@@ -48,9 +42,7 @@ function applyProps(instance: GeaInstance, props: Props, slots: Slots): void {
   if (slots.default !== undefined) values.children = createSlotNode(slots.default);
 
   const thunks: Record<string, () => unknown> = {};
-  for (const [key, value] of Object.entries(values)) {
-    thunks[key] = () => value;
-  }
+  for (const [key, value] of Object.entries(values)) thunks[key] = () => value;
 
   const setProps = (instance as unknown as Record<PropertyKey, unknown>)[GEA_SET_PROPS];
   if (typeof setProps === "function") {
@@ -60,17 +52,12 @@ function applyProps(instance: GeaInstance, props: Props, slots: Slots): void {
   }
 }
 
-// Gea's current SSR implementation uses process-wide DOM globals. Serialize
-// render passes so concurrent Astro requests cannot swap those globals midway
-// through another component render.
 let renderQueue: Promise<void> = Promise.resolve();
 
 async function withRenderLock<T>(render: () => T): Promise<T> {
   const previous = renderQueue;
   let release!: () => void;
-  renderQueue = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  renderQueue = new Promise<void>((resolve) => { release = resolve; });
   await previous;
   try {
     return render();
@@ -80,8 +67,7 @@ async function withRenderLock<T>(render: () => T): Promise<T> {
 }
 
 async function check(Component: unknown): Promise<boolean> {
-  if (typeof Component !== "function" || !Component.prototype) return false;
-  return Component === GeaComponent || Component.prototype instanceof GeaComponent;
+  return isGeaComponent(Component);
 }
 
 async function renderToStaticMarkup(
@@ -89,6 +75,10 @@ async function renderToStaticMarkup(
   props: Props,
   slots: Slots,
 ): Promise<{ html: string; attrs?: Record<string, string> }> {
+  if (!isGeaComponent(Component)) {
+    throw new TypeError("[astro-island] Expected a Gea component class.");
+  }
+
   return withRenderLock(() => {
     resetUidCounter(0);
     const restoreDom = installDom();
