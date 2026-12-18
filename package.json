@@ -37,7 +37,8 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "check": "tsc --noEmit -p tsconfig.json"
+    "check": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test tests/*.test.ts"
   },
   "peerDependencies": {
     "@geajs/core": "^1.5.0",
@@ -52,7 +53,8 @@
     "@types/node": "^25.0.0",
     "astro": "^5.0.0",
     "typescript": "^5.7.0",
-    "@geajs/ssr": "^1.0.4"
+    "@geajs/ssr": "^1.0.4",
+    "tsx": "^4.21.0"
   },
   "publishConfig": {
     "access": "public"
