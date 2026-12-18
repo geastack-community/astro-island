@@ -1,26 +1,22 @@
 import type { AstroIntegration } from "astro";
-export type { GeaComponentConstructor, GeaComponentLoader } from "./client.js";
-
-export interface GeaIslandIntegrationOptions {
-  /** Automatically mount registered islands after the document becomes interactive. */
-  autoMount?: boolean;
-}
 
 /**
- * Astro integration for Gea island components.
+ * Adds Gea as a native Astro component renderer.
  *
- * Register client components in an Astro page with registerGeaIsland(), then
- * render the matching <GeaIsland> component from this package.
+ * Once configured, Gea components can be imported and used directly in .astro
+ * files. Astro's built-in client directives control when they are mounted.
  */
-export default function geaIsland(options: GeaIslandIntegrationOptions = {}): AstroIntegration {
-  const autoMount = options.autoMount ?? true;
+export default function geaIsland(): AstroIntegration {
   return {
     name: "@geastack-community/astro-island",
     hooks: {
-      "astro:config:setup": ({ injectScript }) => {
-        if (autoMount) injectScript("page", 'import { mountGeaIslands } from "@geastack-community/astro-island/client"; document.addEventListener("astro:page-load", () => mountGeaIslands()); if (document.readyState !== "loading") mountGeaIslands(); else document.addEventListener("DOMContentLoaded", () => mountGeaIslands(), { once: true });');
+      "astro:config:setup": ({ addRenderer }) => {
+        addRenderer({
+          name: "@geastack-community/astro-island",
+          serverEntrypoint: "@geastack-community/astro-island/server",
+          clientEntrypoint: "@geastack-community/astro-island/client",
+        });
       },
     },
   };
 }
-
