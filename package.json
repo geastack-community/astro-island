@@ -45,7 +45,7 @@
   "peerDependencies": {
     "@geajs/core": "^1.5.0",
     "@geajs/ssr": "^1.0.4",
-    "astro": "^4.5.18"
+    "astro": "^7.0.0"
   },
   "dependencies": {
     "@geajs/vite-plugin": "^1.5.0",
@@ -55,7 +55,7 @@
     "@geajs/core": "^1.5.0",
     "@geajs/ssr": "^1.0.4",
     "@types/node": "^25.0.0",
-    "astro": "^4.5.18",
+    "astro": "^7.0.0",
     "tsx": "^4.21.0",
     "typescript": "^5.7.0"
   },
