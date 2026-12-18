@@ -1,0 +1,12 @@
+---
+interface Props {
+  name: string;
+  class?: string;
+  id?: string;
+  [attribute: `data-${string}`]: string | undefined;
+}
+const { name, class: className, id, ...attributes } = Astro.props;
+---
+<div data-gea-island={name} class={className} id={id} {...attributes}>
+  <slot />
+</div>
